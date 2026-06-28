@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mfumo wa Madeni</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f5f5f5;
+    padding: 20px;
+}
+h2 {
+    text-align: center;
+    color: green;
+}
+.box {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+}
+input {
+    padding: 10px;
+    margin: 5px;
+}
+button{
+    padding: 10px;
+    background: green;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+table{
+    width: 100%;
+    background: white;
+    border-collapse: collapse;
+}
+table th{
+    background: green;
+    color: white;
+    padding: 10px;
+}
+table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+.delete-btn{
+    background:red;
+}
+</style>
+</head>
+
+<body>
+
+<h2>MFUMO WA MADENI YA WATEJA</h2>
+
+<div class="box">
+    <input type="text" id="jina" placeholder="Jina la mteja">
+    <input type="number" id="deni" placeholder="Deni la mwanzo">
+    <button onclick="ongezaMteja()">Hifadhi</button>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Jina</th>
+            <th>Deni</th>
+            <th>Malipo</th>
+            <th>Balance</th>
+            <th>Status</th>
+            <th>Lipa</th>
+            <th>Ongeza Deni</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="tableData"></tbody>
+</table>
+
+<script>
+let wateja = JSON.parse(localStorage.getItem("wateja")) || [];
+
+function saveData(){
+    localStorage.setItem("wateja", JSON.stringify(wateja));
+}
+
+function ongezaMteja(){
+    let jina = document.getElementById("jina").value;
+    let deni = parseInt(document.getElementById("deni").value);
+
+    if(!jina || !deni){
+        alert("Jaza taarifa zote");
+        return;
+    }
+
+    wateja.push({
+        id: Date.now(),
+        jina: jina,
+        deni: deni,
+        malipo: []
+    });
+
+    saveData();
+    display();
+}
+
+function lipa(id, amount){
+    let m = wateja.find(x => x.id == id);
+    m.malipo.push(parseInt(amount));
+    saveData();
+    display();
+}
+
+function ongezaDeni(id, amount){
+    let m = wateja.find(x => x.id == id);
+    m.deni += parseInt(amount);
+    saveData();
+    display();
+}
+
+function futa(id){
+    if(confirm("Una uhakika?")){
+        wateja = wateja.filter(x => x.id != id);
+        saveData();
+        display();
+    }
+}
+
+function display(){
+    let html = "";
+
+    wateja.forEach(m => {
+        let total = m.malipo.reduce((a,b)=>a+b,0);
+        let balance = m.deni - total;
+        if(balance < 0) balance = 0;
+
+        let status = balance == 0 ? "Hadaiwi" : "Anadaiwa";
+
+        html += `
+        <tr>
+            <td>${m.jina}</td>
+            <td>${m.deni}</td>
+            <td>${m.malipo.join("<br>")}<br><b>Total: ${total}</b></td>
+            <td>${balance}</td>
+            <td>${status}</td>
+
+            <td>
+                <input type="number" id="pay${m.id}">
+                <button onclick="lipa(${m.id}, document.getElementById('pay${m.id}').value)">Lipa</button>
+            </td>
+
+            <td>
+                <input type="number" id="deni${m.id}">
+                <button onclick="ongezaDeni(${m.id}, document.getElementById('deni${m.id}').value)">Ongeza</button>
+            </td>
+
+            <td>
+                ${balance == 0 ? `<button class="delete-btn" onclick="futa(${m.id})">Futa</button>` : "-"}
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("tableData").innerHTML = html;
+}
+
+display();
+</script>
+
+</body>
+</html>
